@@ -17,6 +17,13 @@
     github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
     spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    braces: '<path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    broadcast: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     layout: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 6v12M15 6v12"/>',
     display: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
@@ -76,6 +83,10 @@
     else if (o.type === "secret") return `<div class="field"><label><b>${esc(o.label)}</b>${o.help ? `<small>${esc(o.help)}</small>` : ""}</label>
       <div class="ctl secret" data-secret="${esc(o.secret)}"><input class="text" type="password" autocomplete="off" spellcheck="false" placeholder="${Feed.isApp ? "Paste to replace" : "Saved only in the app"}">
       <button type="button" class="btn-s" data-secret-save>Save</button><button type="button" class="btn-s danger" data-secret-clear>Remove</button>
+      <span class="secret-state">…</span></div></div>`;
+    else if (o.type === "action") return `<div class="field"><label><b>${esc(o.label)}</b>${o.help ? `<small>${esc(o.help)}</small>` : ""}</label>
+      <div class="ctl secret" data-action='${esc(JSON.stringify({ command: o.command, args: o.args || {}, unpair: o.unpair || "" }))}' ${o.secret ? `data-secret="${esc(o.secret)}"` : ""}>
+      <button type="button" class="btn-s" data-action-run>Pair</button>${o.unpair ? `<button type="button" class="btn-s danger" data-action-undo>Remove</button>` : ""}
       <span class="secret-state">…</span></div></div>`;
     else if (o.type === "note") return `<div class="field note-field"><div class="note-box">${o.html}</div></div>`;
     else if (o.type === "time") ctl = `<input class="text" style="max-width:140px" type="time" value="${esc(value)}" data-path="${path.join(".")}" data-type="text" id="${id}">`;
@@ -200,10 +211,21 @@
   /* ---------- secrets: kept in the OS credential store, never in settings ---------- */
   async function secretState(box) {
     const st = box.querySelector(".secret-state");
-    try { const has = await Feed.invoke("secret_has", { name: box.dataset.secret }); st.textContent = has ? "Saved" : "Not set"; st.classList.toggle("ok", !!has); }
+    const paired = box.dataset.action != null;
+    try { const has = await Feed.invoke("secret_has", { name: box.dataset.secret }); st.textContent = has ? (paired ? "Paired" : "Saved") : (paired ? "Not paired" : "Not set"); st.classList.toggle("ok", !!has); }
     catch (e) { st.textContent = "Unavailable"; }
   }
   content.addEventListener("click", async e => {
+    const run = e.target.closest("[data-action-run]"), undo = e.target.closest("[data-action-undo]");
+    if (run || undo) {
+      const box = e.target.closest("[data-action]"), a = JSON.parse(box.dataset.action), st = box.querySelector(".secret-state");
+      clearTimeout(saveTimer); await Store.save(s).catch(() => {});   // the address must be saved before pairing
+      st.textContent = run ? "Pairing…" : "…";
+      try { st.textContent = await Feed.invoke(run ? a.command : a.unpair, a.args); st.classList.toggle("ok", !!run); }
+      catch (err) { st.textContent = String(err.message || err); st.classList.remove("ok"); }
+      if (box.dataset.secret) setTimeout(() => secretState(box), 2500);
+      return;
+    }
     const save = e.target.closest("[data-secret-save]"), clear = e.target.closest("[data-secret-clear]");
     if (!save && !clear) return;
     const box = e.target.closest("[data-secret]"), input = box.querySelector("input");

@@ -15,6 +15,15 @@ window.Demo = (() => {
   let idleSince = Date.now();
   ["pointerdown", "pointermove", "keydown", "wheel"].forEach(t => addEventListener(t, () => { idleSince = Date.now(); }, { passive: true }));
   let discord = { mute: false, deaf: false };
+  const callStart = Date.now() - 754000;
+  let call = { micMuted: false, cam: true }, blocking = "enabled", blockUntil = 0, slackStatus = { text: "", emoji: "" };
+  const lights = [
+    { vendor: "hue", id: "1", name: "Living room", on: true, bri: 72, color: true },
+    { vendor: "hue", id: "2", name: "Desk", on: true, bri: 100, color: true },
+    { vendor: "nanoleaf", id: "panels", name: "Shapes", on: false, bri: 40, color: true },
+    { vendor: "lifx", id: "id:d073d5", name: "Bedroom lamp", on: false, bri: 30, color: true },
+    { vendor: "govee", id: "H6159|AA:BB", name: "TV backlight", on: null, bri: null, color: true },
+  ];
 
   const FEEDS = {
     "feed:system": cb => every("system", 1000, () => {
@@ -33,6 +42,8 @@ window.Demo = (() => {
       if (playing) pos = (pos + 1) % 238;
       return { available: true, title: "Midnight Runway", artist: "Neon Atlas", album: "Night Shift", source: "Spotify", playing, position: pos, duration: 238, volume: vol, artKey: "demo", art };
     }, cb),
+    "feed:call": cb => every("call", 1000, () => empty ? { supported: true, active: false, app: "", since: 0, camInUse: false, micMuted: false, canCamera: false, canLeave: false, canAppMute: false }
+      : { supported: true, active: true, app: "Teams", since: callStart, camInUse: call.cam, micMuted: call.micMuted, canCamera: true, canLeave: true, canAppMute: true }, cb),
     "feed:discord": cb => {
       if (empty) return cb({ state: "setup", message: "Add your Discord Client ID and Client Secret in Settings." });
       const people = [["1", "you", false], ["2", "maya", false], ["3", "jonno", true], ["4", "Pixel", false], ["5", "dee", false]];
@@ -75,6 +86,25 @@ window.Demo = (() => {
       return null;
     },
     discord_set: ({ mute, deaf }) => { if (mute != null) discord.mute = mute; if (deaf != null) discord.deaf = deaf; return null; },
+    obs_auth: () => { throw new Error("OBS asks for a password: that needs the openedge app"); },
+    twitch_stream: () => ({ state: "live", viewers: 184 }),
+    pihole_summary: () => {
+      if (empty) return { state: "setup" };
+      if (blocking === "disabled" && Date.now() > blockUntil) blocking = "enabled";
+      return { state: "ok", version: 6, total: 48213, blocked: 9120, percent: 18.9, domains: 162874, clients: 14, blocking, timer: blocking === "disabled" ? Math.round((blockUntil - Date.now()) / 1000) : null,
+        top: [{ domain: "telemetry.example-tv.com", count: 1842 }, { domain: "ads.tracker.net", count: 921 }, { domain: "metrics.app-cdn.io", count: 604 }, { domain: "pixel.adnet.com", count: 377 }] };
+    },
+    pihole_blocking: ({ enable, seconds }) => { blocking = enable ? "enabled" : "disabled"; blockUntil = Date.now() + (seconds || 300) * 1000; return {}; },
+    slack_summary: () => empty ? { state: "no_token" } : { state: "ok", team: "Studio", user: "you", snooze: slackStatus.emoji === ":headphones:", status: slackStatus,
+      channels: [{ id: "C1", name: "#general", unread: 3, mention: false }, { id: "C2", name: "#design", unread: 12, mention: true }, { id: "C3", name: "#releases", unread: 0 }, { id: "D1", name: "Direct message", unread: 1, mention: false }] },
+    slack_status: ({ preset }) => { slackStatus = { focus: { text: "Focusing", emoji: ":headphones:" }, lunch: { text: "Lunch", emoji: ":sandwich:" }, call: { text: "In a call", emoji: ":telephone_receiver:" } }[preset] || { text: "", emoji: "" }; return null; },
+    lights_list: () => empty ? { lights: [], scenes: [], errors: [], setup: true } : { lights, setup: false, errors: [],
+      scenes: [{ vendor: "hue", id: "1:a", name: "Relax" }, { vendor: "hue", id: "1:b", name: "Concentrate" }, { vendor: "hue", id: "1:c", name: "Nightlight" }, { vendor: "nanoleaf", id: "Northern Lights", name: "Northern Lights" }, { vendor: "lifx", id: "s1", name: "Movie" }] },
+    lights_set: ({ id, on, bri }) => { const l = lights.find(x => x.id === id); if (l) { if (on != null) l.on = on; if (bri != null) { l.bri = bri; l.on = true; } } return null; },
+    lights_scene: () => null,
+    lights_pair: () => { throw new Error("Pairing needs the openedge app"); },
+    lights_unpair: () => "Removed.",
+    call_control: ({ action }) => { if (action === "mute_system") call.micMuted = !call.micMuted; if (action === "camera") call.cam = !call.cam; return null; },
     secret_has: ({ name }) => localStorage.getItem("openedge-demo-secret-" + name) === "1",
     secret_set: ({ name, value }) => { value ? localStorage.setItem("openedge-demo-secret-" + name, "1") : localStorage.removeItem("openedge-demo-secret-" + name); return null; },
     secret_clear: ({ name }) => { localStorage.removeItem("openedge-demo-secret-" + name); return null; },

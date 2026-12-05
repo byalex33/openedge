@@ -38,13 +38,14 @@ window.Feed = (() => {
 
   /** GET/POST text. ttl = seconds to reuse an earlier answer. Throws on HTTP errors. */
   async function text(url, { ttl = 300, method, headers = {}, body } = {}) {
+    if (method && method.toUpperCase() !== "GET") ttl = 0;   // never reuse an answer to a POST/PUT
     if (tauri) {
       const r = await tauri.core.invoke("fetch_text", { req: { url, method, headers, body, cache: ttl } });
       if (r.status >= 400) throw new Error(`HTTP ${r.status}`);
       return r.text;
     }
     const key = `${method || "GET"} ${url} ${body || ""}`, hit = memo.get(key);
-    if (hit && Date.now() - hit.t < ttl * 1000) return hit.v;
+    if (ttl > 0 && hit && Date.now() - hit.t < ttl * 1000) return hit.v;
     const r = await fetch(url, { method, headers, body });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const v = await r.text();

@@ -10,11 +10,18 @@ mod discord;
 mod github;
 mod http;
 mod idle;
+mod lan;
+mod lights;
 mod media;
+mod meeting;
+mod obs;
+mod pihole;
 mod secrets;
 mod sensors;
 mod settings;
+mod slack;
 mod state;
+mod twitch;
 
 use state::Shared;
 
@@ -216,6 +223,18 @@ pub fn run() {
             github::github_mark_read,
             ai::ai_usage,
             discord::discord_set,
+            obs::obs_auth,
+            twitch::twitch_stream,
+            pihole::pihole_summary,
+            pihole::pihole_blocking,
+            slack::slack_summary,
+            slack::slack_status,
+            lights::lights_list,
+            lights::lights_set,
+            lights::lights_scene,
+            lights::lights_pair,
+            lights::lights_unpair,
+            meeting::call_control,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -234,6 +253,7 @@ pub fn run() {
             sensors::start(handle.clone());
             media::start(handle.clone());
             discord::start(handle.clone());
+            meeting::start(handle.clone());
             if s.is_null() {
                 // First run: show Settings so the user can pick widgets and set home.
                 let _ = show_settings(&handle);

@@ -35,7 +35,14 @@
     const items = s.layout.filter(l => l.enabled && Widgets[l.id]);
     stage.classList.toggle("empty", !items.length);
     if (!items.length) { stage.textContent = "No widgets enabled. Hold anywhere to open Settings."; return; }
-    stage.style.gridTemplateColumns = items.map(l => `minmax(0, ${l.width}fr)`).join(" ");
+    // Widgets can hide themselves (Meeting controls outside calls); the rest share the space.
+    const hidden = new Set();
+    const relayout = () => {
+      const shown = items.filter(l => !hidden.has(l.id));
+      stage.style.gridTemplateColumns = shown.map(l => `minmax(0, ${l.width}fr)`).join(" ") || "1fr";
+      stage.querySelectorAll(".panel").forEach(p => { p.style.display = hidden.has(p.dataset.widget) ? "none" : ""; });
+    };
+    relayout();
 
     for (const l of items) {
       const el = document.createElement("section");
@@ -47,6 +54,7 @@
         every: (ms, fn) => timers.push(setInterval(fn, ms)),
         on: (feed, cb) => unsubs.push(Feed.on(feed, cb)),
         general: s.general, preview,
+        setVisible: v => { if (hidden.has(l.id) === !v) return; v ? hidden.delete(l.id) : hidden.add(l.id); relayout(); },
       };
       let destroy;
       try { destroy = Widgets[l.id].mount(el, s.widgets[l.id], env); }
@@ -118,6 +126,9 @@
       tick(); timer = setInterval(tick, 1000);
     };
     box.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); snoozed = true; hide(); }, true);
+    // Never cover the call controls: no ambient mode while a call is running.
+    let inCall = false;
+    Feed.on("feed:call", c => { inCall = !!(c && c.active); if (inCall && on) hide(); });
     return {
       configure(s) {
         cfg = s;
@@ -127,7 +138,7 @@
         const limit = Math.max(1, +s.general.ambientMinutes || 10) * 60;
         unsub = Feed.on("feed:idle", secs => {
           if (secs < limit) snoozed = false;
-          if (!on && !snoozed && secs >= limit) show();
+          if (!on && !snoozed && !inCall && secs >= limit) show();
           else if (on && secs < 5 && !Feed.isApp) hide();   // browser preview: any input wakes it
         });
       },

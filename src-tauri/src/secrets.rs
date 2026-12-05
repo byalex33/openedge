@@ -5,7 +5,21 @@ use keyring::Entry;
 
 const SERVICE: &str = "openedge";
 /// The only names the UI may touch.
-const ALLOWED: &[&str] = &["github_token", "discord_client_secret", "discord_token"];
+const ALLOWED: &[&str] = &[
+    "github_token",
+    "discord_client_secret",
+    "discord_token",
+    "obs_password",
+    "twitch_client_secret",
+    "pihole_password",
+    "slack_token",
+    "lifx_token",
+    "govee_key",
+    "hue_user",
+    "nanoleaf_token",
+];
+/// Written only by openedge itself (OAuth result, light pairing), never pasted from the UI.
+const INTERNAL: &[&str] = &["discord_token", "hue_user", "nanoleaf_token"];
 
 fn entry(name: &str) -> Result<Entry, String> {
     if !ALLOWED.contains(&name) {
@@ -30,7 +44,7 @@ pub fn clear(name: &str) {
 
 #[tauri::command]
 pub fn secret_set(name: String, value: String) -> Result<(), String> {
-    if name == "discord_token" {
+    if INTERNAL.contains(&name.as_str()) {
         return Err("not settable".into());
     }
     let v = value.trim();
