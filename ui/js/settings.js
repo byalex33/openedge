@@ -12,6 +12,11 @@
     music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    network: '<path d="M7 17V7M4 10l3-3 3 3M17 7v10M14 14l3 3 3-3"/>',
+    voice: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>',
+    github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     layout: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 6v12M15 6v12"/>',
     display: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
@@ -68,6 +73,11 @@
     else if (o.type === "select") ctl = `<select class="text" data-path="${path.join(".")}" data-type="text" id="${id}">${o.choices.map(([v, l]) =>
       `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     else if (o.type === "textarea") ctl = `<textarea class="text" data-path="${path.join(".")}" data-type="text" id="${id}" spellcheck="false">${esc(value)}</textarea>`;
+    else if (o.type === "secret") return `<div class="field"><label><b>${esc(o.label)}</b>${o.help ? `<small>${esc(o.help)}</small>` : ""}</label>
+      <div class="ctl secret" data-secret="${esc(o.secret)}"><input class="text" type="password" autocomplete="off" spellcheck="false" placeholder="${Feed.isApp ? "Paste to replace" : "Saved only in the app"}">
+      <button type="button" class="btn-s" data-secret-save>Save</button><button type="button" class="btn-s danger" data-secret-clear>Remove</button>
+      <span class="secret-state">…</span></div></div>`;
+    else if (o.type === "note") return `<div class="field note-field"><div class="note-box">${o.html}</div></div>`;
     else if (o.type === "time") ctl = `<input class="text" style="max-width:140px" type="time" value="${esc(value)}" data-path="${path.join(".")}" data-type="text" id="${id}">`;
     else ctl = `<input class="text" type="text" value="${esc(value)}" data-path="${path.join(".")}" data-type="text" id="${id}">`;
     return `<div class="field"><label for="${id}"><b>${esc(o.label)}</b>${o.help ? `<small>${esc(o.help)}</small>` : ""}</label><div class="ctl">${ctl}</div></div>`;
@@ -157,6 +167,10 @@
           ${field({ label: "Dim from", type: "time" }, g.dimFrom, ["general", "dimFrom"])}
           ${field({ label: "Dim until", type: "time" }, g.dimTo, ["general", "dimTo"])}
           ${field({ label: "Dim amount", type: "range", min: 10, max: 90, step: 5, unit: "%" }, g.dimLevel, ["general", "dimLevel"])}
+          ${field({ label: "Ambient mode", type: "toggle", help: "When nobody has used this PC for a while (keyboard, mouse or touch), the Edge shows a big clock or the rain radar. Tap to wake. This does not change the screen's hardware brightness." }, g.ambient, ["general", "ambient"])}
+          ${field({ label: "Start after", type: "range", min: 1, max: 60, step: 1, unit: "min" }, g.ambientMinutes, ["general", "ambientMinutes"])}
+          ${field({ label: "Ambient shows", type: "select", choices: [["clock", "Big clock"], ["radar", "Rain radar"]] }, g.ambientShow, ["general", "ambientShow"])}
+          ${field({ label: "Ambient dim", type: "range", min: 0, max: 80, step: 5, unit: "%" }, g.ambientDim, ["general", "ambientDim"])}
         </div>
       </section>
 
@@ -166,7 +180,10 @@
           <p class="credits">openedge 0.1.0 · ${Store.isApp ? "desktop app" : "browser preview"}<br>
           Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> ·
           Flights from <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> / <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> ·
-          Weather by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></p>
+          Weather by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
+          Radar by <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Radar map from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> ·
+          F1 data from <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener">Jolpica</a> and <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a> ·
+          AI usage reading based on <a href="https://github.com/steipete/CodexBar" target="_blank" rel="noopener">CodexBar</a> (MIT)</p>
           <div style="display:flex;gap:12px;margin-top:18px">
             ${Store.isApp ? "" : `<a class="btn-s" href="index.html" target="_blank" style="text-decoration:none">Open dashboard</a>`}
             <button type="button" class="btn-s danger" id="reset">Reset all settings</button>
@@ -174,10 +191,28 @@
         </div>
       </section>`;
     refreshLayoutUI();
+    document.querySelectorAll("[data-secret]").forEach(secretState);
     iframe().addEventListener("load", () => iframe().contentWindow.__dashboard && iframe().contentWindow.__dashboard.apply(s));
     document.documentElement.dataset.theme = g.theme;
     document.documentElement.dataset.accent = g.accent;
   }
+
+  /* ---------- secrets: kept in the OS credential store, never in settings ---------- */
+  async function secretState(box) {
+    const st = box.querySelector(".secret-state");
+    try { const has = await Feed.invoke("secret_has", { name: box.dataset.secret }); st.textContent = has ? "Saved" : "Not set"; st.classList.toggle("ok", !!has); }
+    catch (e) { st.textContent = "Unavailable"; }
+  }
+  content.addEventListener("click", async e => {
+    const save = e.target.closest("[data-secret-save]"), clear = e.target.closest("[data-secret-clear]");
+    if (!save && !clear) return;
+    const box = e.target.closest("[data-secret]"), input = box.querySelector("input");
+    const value = save ? input.value.trim() : "";
+    if (save && !value) return input.focus();
+    try { await Feed.invoke(save ? "secret_set" : "secret_clear", save ? { name: box.dataset.secret, value } : { name: box.dataset.secret }); input.value = ""; }
+    catch (err) { box.querySelector(".secret-state").textContent = String(err); return; }
+    secretState(box);
+  });
 
   /* ---------- events (delegated, so re-renders keep working) ---------- */
   content.addEventListener("input", e => {

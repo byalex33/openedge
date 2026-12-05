@@ -19,6 +19,7 @@ window.Store = (() => {
     accent: "theme",          // "theme" keeps the theme's own accent colour
     gap: 20,
     nightDim: false, dimFrom: "23:00", dimTo: "07:00", dimLevel: 60,
+    ambient: false, ambientMinutes: 10, ambientShow: "clock", ambientDim: 40,   // ambient mode (idle screen)
   };
 
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -29,7 +30,7 @@ window.Store = (() => {
     for (const id of order()) {
       const w = Widgets[id];
       layout.push({ id, enabled: w.defaultEnabled !== false, width: w.defaultWidth });
-      widgets[id] = Object.fromEntries((w.options || []).map(o => [o.key, o.default]));
+      widgets[id] = Object.fromEntries((w.options || []).filter(o => o.key).map(o => [o.key, o.default]));
     }
     return { version: 1, general: clone(GENERAL), layout, widgets };
   }

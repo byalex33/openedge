@@ -5,7 +5,8 @@
   const canvas = document.querySelector(".canvas");
   const stage = document.querySelector(".stage");
   const dim = document.querySelector(".night-dim");
-  let mounted = [];   // { destroy, timers }
+  const preview = new URLSearchParams(location.search).has("preview");
+  let mounted = [];   // { destroy, timers, unsubs }
   let settings;
 
   // Scale the fixed canvas to the window (handles Windows display scaling and the settings preview).
@@ -18,7 +19,7 @@
   addEventListener("resize", fit); fit();
 
   function unmountAll() {
-    for (const m of mounted) { m.timers.forEach(clearInterval); try { m.destroy && m.destroy(); } catch (e) { console.error(e); } }
+    for (const m of mounted) { m.timers.forEach(clearInterval); m.unsubs.forEach(u => u()); try { m.destroy && m.destroy(); } catch (e) { console.error(e); } }
     mounted = [];
     stage.innerHTML = "";
   }
@@ -41,14 +42,19 @@
       el.className = "panel";
       el.dataset.widget = l.id;
       stage.appendChild(el);
-      const timers = [];
-      const env = { every: (ms, fn) => timers.push(setInterval(fn, ms)) };
+      const timers = [], unsubs = [];
+      const env = {
+        every: (ms, fn) => timers.push(setInterval(fn, ms)),
+        on: (feed, cb) => unsubs.push(Feed.on(feed, cb)),
+        general: s.general, preview,
+      };
       let destroy;
       try { destroy = Widgets[l.id].mount(el, s.widgets[l.id], env); }
       catch (e) { console.error(l.id, e); el.innerHTML = `<div class="label">${Widgets[l.id].name}</div><div class="note">Widget error: ${e.message}</div>`; }
-      mounted.push({ destroy, timers });
+      mounted.push({ destroy, timers, unsubs });
     }
     applyDim();
+    Ambient.configure(s);
   }
 
   // Night dim: a black overlay between dimFrom and dimTo.
@@ -64,7 +70,6 @@
 
   // Press and hold anywhere for 1.2 s to show the settings button (not in the settings preview).
   const gear = document.querySelector(".gear"), ring = document.querySelector(".hold-ring");
-  const preview = new URLSearchParams(location.search).has("preview");
   let holdTimer, hideTimer;
   const cancelHold = () => { clearTimeout(holdTimer); ring.classList.remove("on"); };
   if (!preview) {
@@ -82,6 +87,52 @@
     addEventListener("pointermove", e => { if (e.pressure === 0) cancelHold(); });
     gear.onclick = () => { gear.classList.remove("show"); Store.openSettings(); };
   }
+
+  /* Ambient mode: after N minutes with no input, show a big clock or the rain radar under a
+   * dim layer. The first tap only wakes the screen (it never reaches a widget).
+   * Idle time comes from Windows (any keyboard, mouse or touch input on the PC). */
+  const Ambient = (() => {
+    const box = document.querySelector(".ambient");
+    let cfg = null, on = false, snoozed = false, unsub = null, timer = null, radar = null;
+    const hide = () => {
+      on = false; box.classList.remove("on"); clearInterval(timer);
+      if (radar) { radar(); radar = null; }
+      box.innerHTML = "";
+    };
+    const show = () => {
+      on = true; box.classList.add("on");
+      box.style.setProperty("--amb-dim", (cfg.general.ambientDim || 0) / 100);
+      const c = cfg.widgets.clock || {};
+      if (cfg.general.ambientShow === "radar" && window.RainRadar) {
+        box.innerHTML = `<div class="amb-radar"></div><div class="amb-time mini"></div>`;
+        radar = RainRadar.mount(box.querySelector(".amb-radar"), { lat: +c.lat || 51.5074, lon: +c.lon || -0.1278, zoom: 7 });
+      } else {
+        box.innerHTML = `<div class="amb-time"></div><div class="amb-date"></div>`;
+      }
+      const tick = () => {
+        const d = new Date();
+        box.querySelector(".amb-time").textContent = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: c.hour24 === false }).replace(/\s?[ap]m$/i, "");
+        const dt = box.querySelector(".amb-date");
+        if (dt) dt.textContent = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+      };
+      tick(); timer = setInterval(tick, 1000);
+    };
+    box.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); snoozed = true; hide(); }, true);
+    return {
+      configure(s) {
+        cfg = s;
+        if (unsub) { unsub(); unsub = null; }
+        if (on) hide();
+        if (preview || !s.general.ambient) return;
+        const limit = Math.max(1, +s.general.ambientMinutes || 10) * 60;
+        unsub = Feed.on("feed:idle", secs => {
+          if (secs < limit) snoozed = false;
+          if (!on && !snoozed && secs >= limit) show();
+          else if (on && secs < 5 && !Feed.isApp) hide();   // browser preview: any input wakes it
+        });
+      },
+    };
+  })();
 
   Store.load().then(build);
   Store.onChange(build);

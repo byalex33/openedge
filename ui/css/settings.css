@@ -110,3 +110,14 @@ textarea.text { min-height: 84px; resize: vertical; font: 13px var(--font-mono);
 .tc-preview em { font-style: normal; font-weight: 700; font-size: 15px; }
 .tc-name { font-weight: 700; font-size: 14px; color: var(--foreground); }
 .tc-line { font-size: 12px; color: var(--muted-foreground); line-height: 1.35; }
+
+/* Secret fields (tokens): value never shown, only "Saved" / "Not set" */
+.secret { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.secret input { max-width: 320px; }
+.secret-state { font-size: 13px; color: var(--muted-foreground); }
+.secret-state.ok { color: var(--primary); }
+.note-field { display: block; }
+.note-box { font-size: 14px; line-height: 1.55; color: var(--muted-foreground); background: oklch(1 0 0 / .03); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.note-box ol { margin: 6px 0 0; padding-left: 20px; }
+.note-box b { color: var(--foreground); }
+.note-box code { font-family: var(--font-mono); font-size: 12.5px; }
