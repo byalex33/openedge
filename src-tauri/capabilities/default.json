@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Dashboard and settings windows: core APIs and events.",
+  "windows": ["dashboard", "settings"],
+  "permissions": ["core:default"]
+}

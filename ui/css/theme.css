@@ -1,0 +1,93 @@
+/* Themes, shared by the dashboard and the settings window (Settings > Display > Theme).
+ * Mint Night (the tweakcn Mint theme) is the default; the others override the same tokens.
+ * Extra tokens beyond tweakcn: --surface (inset tiles), --panel-border, --panel-shadow,
+ * --btn-shadow, --font-display (clock and titles), --display-weight. */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&family=Varela+Round&display=swap");
+
+:root {
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.9551 0 0);
+  --card: oklch(0.1448 0 0);
+  --popover: oklch(0.2210 0.0015 197.0452);
+  --muted: oklch(0.2653 0.0037 286.1465);
+  --muted-foreground: oklch(0.6731 0 0);
+  --primary: oklch(0.8545 0.1675 159.6564);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.4700 0.0900 160.0079);
+  --accent: oklch(0.3004 0.0609 159.8938);
+  --border: oklch(0.2138 0.0019 286.2347);
+  --input: oklch(0.3523 0 0);
+  --destructive: oklch(0.7425 0.1696 1.0847);
+  --chart-2: oklch(0.9173 0.1562 144.8458);
+  --chart-3: oklch(0.8531 0.0883 357.4250);
+  --chart-4: oklch(0.8104 0.1216 228.4326);
+  --chart-5: oklch(0.8257 0.1067 48.5116);
+  --radius: 1.4rem;
+  --font-sans: Outfit, sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --font-display: var(--font-sans);
+  --display-weight: 300;
+  --surface: oklch(1 0 0 / 0.03);
+  --panel-border: 1px solid var(--border);
+  --panel-shadow: none;
+  --btn-shadow: none;
+}
+
+/* Midnight Bubblegum: deep purple, pink and lilac, puffy floating cards. */
+:root[data-theme="bubblegum"] {
+  --background: #120f24; --foreground: #fbf3ff; --card: #1c1835; --popover: #27214a;
+  --muted: #2f2856; --muted-foreground: #c3b6e0; --primary: #ff8fc7; --primary-foreground: #2b0a1d;
+  --accent: #3a2357; --border: #2c2552; --input: #3a3266;
+  --chart-2: #7fe3ff; --chart-3: #ffa9c4; --chart-4: #b79cff; --chart-5: #ffd36e;
+  --radius: 2rem; --font-sans: Nunito, sans-serif; --font-mono: Nunito, sans-serif; --display-weight: 800;
+  --surface: #27214a; --panel-border: 2px solid #2c2552; --panel-shadow: 0 12px 0 #0b0918;
+}
+
+/* Soft Arcade: black with soft pink and cyan neon glow. */
+:root[data-theme="arcade"] {
+  --background: #07070d; --foreground: #f4f2ff; --card: #10101c; --popover: #191a2b;
+  --muted: #22233a; --muted-foreground: #aeaacb; --primary: #ff5fd2; --primary-foreground: #2a0322;
+  --accent: #1d1633; --border: #262844; --input: #2e3050;
+  --chart-2: #8bffb0; --chart-3: #ffa3d1; --chart-4: #4ff0ff; --chart-5: #ffe45e;
+  --radius: 1.25rem; --font-sans: Fredoka, sans-serif; --font-mono: "JetBrains Mono", monospace; --display-weight: 500;
+  --surface: #191a2b; --panel-border: 1px solid rgba(79, 240, 255, .35);
+  --panel-shadow: 0 0 36px rgba(79, 240, 255, .12), inset 0 0 48px rgba(255, 95, 210, .05);
+  --btn-shadow: 0 0 22px color-mix(in oklch, var(--primary) 45%, transparent);
+}
+
+/* Bento Candy: tight tiles, lime, pink and sky on slate. */
+:root[data-theme="bento"] {
+  --background: #101114; --foreground: #f6f6f2; --card: #1a1c22; --popover: #24272f;
+  --muted: #2c2f38; --muted-foreground: #b4b7bf; --primary: #c6f36b; --primary-foreground: #1a2600;
+  --accent: #2a2f24; --border: #24272f; --input: #33363f;
+  --chart-2: #8fe3cf; --chart-3: #ffa3d1; --chart-4: #9fd8ff; --chart-5: #ffd36b;
+  --radius: 1.9rem; --font-sans: "DM Sans", sans-serif; --font-mono: "DM Mono", monospace; --display-weight: 700;
+  --surface: #24272f; --panel-border: 0 solid transparent;
+}
+
+/* Squishy Clay: soft cards that look pressed out of clay, puffy buttons. */
+:root[data-theme="clay"] {
+  --background: #1b1d24; --foreground: #f1f3f8; --card: #1f222a; --popover: #252a38;
+  --muted: #15171d; --muted-foreground: #b0b5c3; --primary: #8fb8ff; --primary-foreground: #0b1a33;
+  --accent: #252a38; --border: #2a2e38; --input: #2f3340;
+  --chart-2: #9be3c2; --chart-3: #ffa9c4; --chart-4: #ff9f8f; --chart-5: #ffcf7a;
+  --radius: 1.75rem; --font-sans: "Varela Round", sans-serif; --font-mono: "Varela Round", sans-serif;
+  --font-display: Nunito, sans-serif; --display-weight: 800;
+  --surface: #1a1c23; --panel-border: 0 solid transparent;
+  --panel-shadow: 14px 14px 32px #121318, -12px -12px 28px #262a33;
+  --btn-shadow: 7px 7px 16px #121318, -6px -6px 14px #2a2e38;
+}
+
+/* Accent options (Settings > Display). "theme" has no rule: it keeps the accent of the theme. */
+:root[data-accent="mint"]   { --primary: oklch(0.8545 0.1675 159.6564); --accent: oklch(0.3004 0.0609 159.8938); }
+:root[data-accent="sky"]    { --primary: oklch(0.8104 0.1216 228.4326); --accent: oklch(0.3000 0.0600 235); }
+:root[data-accent="amber"]  { --primary: oklch(0.8257 0.1400 70);       --accent: oklch(0.3200 0.0600 70); }
+:root[data-accent="rose"]   { --primary: oklch(0.7800 0.1500 5);        --accent: oklch(0.3000 0.0700 5); }
+:root[data-accent="violet"] { --primary: oklch(0.7600 0.1500 300);      --accent: oklch(0.3000 0.0700 300); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--background); color: var(--foreground);
+  font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); }

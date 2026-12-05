@@ -1,0 +1,165 @@
+/* Dashboard: a fixed 2560x720 canvas, scaled to fit the window by dashboard.js. */
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--background); }
+body { user-select: none; -webkit-user-select: none; }
+body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+
+.canvas { width: 2560px; height: 720px; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+.stage { display: grid; gap: 20px; padding: 24px; height: 720px; }
+.stage.empty { place-items: center; color: var(--muted-foreground); font-size: 22px; }
+.night-dim { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 0; transition: opacity 2s; }
+
+.panel {
+  position: relative; min-width: 0;
+  background: var(--card); border: var(--panel-border); border-radius: var(--radius); box-shadow: var(--panel-shadow);
+  padding: 26px 30px; overflow: hidden;
+  display: flex; flex-direction: column;
+  container-type: inline-size;
+}
+.label {
+  font-size: 15px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted-foreground); display: flex; align-items: center; gap: 10px; white-space: nowrap;
+}
+.label .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary);
+  box-shadow: 0 0 12px var(--primary); animation: pulse 2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Hold-to-open settings button */
+.gear {
+  position: absolute; right: 36px; top: 36px; width: 84px; height: 84px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground);
+  box-shadow: 0 10px 40px oklch(0 0 0 / .6); opacity: 0; transform: scale(.8); pointer-events: none;
+  transition: opacity .2s, transform .2s; z-index: 10;
+}
+.gear.show { opacity: 1; transform: none; pointer-events: auto; }
+.gear svg { width: 40px; height: 40px; }
+.hold-ring { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; pointer-events: none; z-index: 10;
+  border-radius: 50%; border: 3px solid var(--primary); opacity: 0; transform: scale(.4); }
+.hold-ring.on { opacity: .8; transform: scale(1); transition: transform 1.2s linear, opacity .2s; }
+
+/* ---------- Overhead (radar) ---------- */
+.radar-wrap { display: flex; gap: 24px; margin-top: 18px; flex: 1; min-height: 0; }
+.radar-col { display: flex; flex-direction: column; }
+.scope { position: relative; width: var(--scope, 460px); height: var(--scope, 460px); flex: none; }
+.scope svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sweep { position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, color-mix(in oklch, var(--primary) 32%, transparent), transparent 22%);
+  animation: spin 4s linear infinite; }
+.bm-trunk { fill: none; stroke: color-mix(in oklch, var(--primary) 10%, transparent); stroke-width: 0.6; stroke-linejoin: round; }
+.bm-motorway { fill: none; stroke: color-mix(in oklch, var(--primary) 26%, transparent); stroke-width: 0.9; stroke-linejoin: round; }
+.bm-river { fill: none; stroke: color-mix(in oklch, var(--chart-4) 38%, transparent); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.ring { fill: none; stroke: color-mix(in oklch, var(--primary) 18%, transparent); stroke-width: 1; }
+.ring.outer { stroke: color-mix(in oklch, var(--primary) 35%, transparent); }
+.axis { stroke: color-mix(in oklch, var(--primary) 12%, transparent); stroke-width: 1; }
+.rlabel { fill: var(--muted-foreground); font: 500 11px var(--font-mono); }
+.home { fill: var(--primary); }
+.plane { cursor: pointer; }
+.plane .hit { fill: transparent; }
+.plane text { fill: var(--muted-foreground); font: 500 12px var(--font-mono); }
+.plane.sel text { fill: var(--primary); }
+.no-labels .plane text { display: none; }
+.ac { fill: var(--foreground); }
+.ac .eng, .ac .cut { stroke: var(--card); stroke-width: 0.7; paint-order: stroke; }
+.ac .cut, .ac .arm, .ac .rotor-ring { fill: none; }
+.ac .arm, .ac .rotor-ring { stroke: var(--foreground); }
+.ac .rotor { animation: spin 0.5s linear infinite; transform-box: fill-box; transform-origin: center; opacity: .85; }
+.plane.sel .ac { fill: var(--primary); filter: drop-shadow(0 0 6px color-mix(in oklch, var(--primary) 80%, transparent)); }
+.plane.sel .ac .arm, .plane.sel .ac .rotor-ring { stroke: var(--primary); }
+.radar-meta { display: flex; justify-content: space-between; margin-top: 20px; font-size: 15px; color: var(--muted-foreground); }
+.radar-meta b { color: var(--foreground); font-weight: 600; }
+.attrib { font-size: 11px; color: color-mix(in oklch, var(--muted-foreground) 60%, transparent); margin-top: 6px; }
+
+.flights { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.flight { border-radius: 1rem; padding: 14px 16px; background: var(--surface); border: 1px solid transparent;
+  transition: background .2s, border-color .2s; }
+.flight.sel { background: var(--accent); border-color: color-mix(in oklch, var(--primary) 50%, transparent); }
+.flight .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.flight .cs { font: 600 18px var(--font-mono); letter-spacing: .02em; white-space: nowrap; }
+.flight.sel .cs { color: var(--primary); }
+.flight .dist { font: 500 14px var(--font-mono); color: var(--muted-foreground); white-space: nowrap; }
+.flight .route { font-size: 17px; margin-top: 4px; font-weight: 500; }
+.flight .sub { font-size: 13px; color: var(--muted-foreground); margin-top: 2px; }
+.mini { width: 22px; height: 22px; vertical-align: -4px; margin-right: 8px; overflow: visible; }
+.mini .ac { fill: var(--muted-foreground); }
+.flight.sel .mini .ac { fill: var(--primary); }
+.detail { display: none; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 12px; }
+.flight.sel .detail { display: grid; }
+.detail div { font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .08em; }
+.detail b { display: block; white-space: nowrap; font: 600 15px var(--font-mono); color: var(--foreground);
+  letter-spacing: 0; text-transform: none; margin-top: 2px; }
+
+/* ---------- System ---------- */
+.gauges { display: flex; justify-content: space-around; margin-top: 22px; }
+.gauge { position: relative; width: min(210px, 44cqi); aspect-ratio: 1; }
+.gauge svg { width: 100%; height: 100%; transform: rotate(135deg); }
+.gauge .track { fill: none; stroke: var(--muted); stroke-width: 14; stroke-linecap: round; }
+.gauge .bar { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .9s ease; }
+.gauge .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gauge .val { font-size: min(54px, 11cqi); font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+.gauge .val small { font-size: .48em; font-weight: 500; color: var(--muted-foreground); margin-left: 2px; }
+.gauge .name { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-foreground); margin-top: 8px; }
+.gauge .temp { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font: 500 17px var(--font-mono); }
+.spark { margin-top: 18px; flex: 1; min-height: 100px; }
+.spark svg { width: 100%; height: 100%; }
+.row { display: flex; gap: 14px; margin-top: 18px; }
+.chip { flex: 1; min-width: 0; background: var(--surface); border-radius: 1rem; padding: 14px 16px; }
+.chip .k { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); white-space: nowrap; }
+.chip .v { font: 600 24px var(--font-mono); margin-top: 4px; white-space: nowrap; }
+.chip .v small { font-size: 14px; color: var(--muted-foreground); font-weight: 500; }
+.ram { height: 6px; background: var(--muted); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+.ram i { display: block; height: 100%; background: var(--chart-4); border-radius: 3px; transition: width .9s; }
+
+/* ---------- Now playing ---------- */
+.media-bg { position: absolute; inset: -40px; filter: blur(60px) saturate(1.4); opacity: .35; z-index: 0;
+  background: radial-gradient(circle at 30% 30%, oklch(0.72 0.19 300), transparent 55%),
+              radial-gradient(circle at 70% 60%, var(--primary), transparent 50%); }
+.media > * { position: relative; z-index: 1; }
+.np { display: flex; gap: 28px; margin-top: 22px; align-items: flex-end; }
+.art { width: min(250px, 50cqi); aspect-ratio: 1; border-radius: 1.1rem; flex: none; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, oklch(0.45 0.2 300), oklch(0.25 0.1 260) 50%, oklch(0.55 0.17 160));
+  box-shadow: 0 20px 50px oklch(0 0 0 / .6); }
+.art::after { content: ""; position: absolute; width: 56%; height: 56%; border-radius: 50%; right: -12%; bottom: -12%;
+  background: radial-gradient(circle, color-mix(in oklch, var(--primary) 90%, transparent), transparent 70%); }
+.art::before { content: ""; position: absolute; left: 10%; top: 10%; width: 28%; height: 28%; border-radius: 50%; border: 3px solid oklch(1 0 0 / .8); }
+.track-info { min-width: 0; }
+.src { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); font-weight: 600; }
+.title { font-family: var(--font-display); font-size: min(34px, 7.5cqi); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; margin-top: 10px; }
+.artist { font-size: 22px; color: var(--muted-foreground); margin-top: 8px; }
+.progress { margin-top: auto; }
+.pbar { height: 8px; background: oklch(1 0 0 / .12); border-radius: 4px; overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--foreground); border-radius: 4px; }
+.ptime { display: flex; justify-content: space-between; font: 500 14px var(--font-mono); color: var(--muted-foreground); margin-top: 10px; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 40px; margin-top: 34px; }
+.btn { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--btn-shadow); }
+.btn.play { width: 108px; height: 108px; background: var(--primary); }
+.btn svg { width: 30px; height: 30px; fill: var(--foreground); }
+.btn.play svg { width: 42px; height: 42px; fill: var(--primary-foreground); }
+.vol { display: flex; align-items: center; gap: 16px; margin-top: 30px; margin-bottom: 6px; }
+.vol svg { width: 22px; height: 22px; fill: var(--muted-foreground); flex: none; }
+.vol .pbar { flex: 1; height: 6px; }
+.vol .pbar i { background: var(--primary); width: 62%; }
+
+/* ---------- Clock & weather ---------- */
+.clock { font-family: var(--font-display); font-size: min(124px, 30cqi); font-weight: var(--display-weight); letter-spacing: -0.05em; line-height: .9; margin-top: 26px; white-space: nowrap; }
+.clock .sec { font-size: .32em; color: var(--muted-foreground); letter-spacing: -0.02em; font-weight: 400; margin-left: 8px; }
+.date { font-size: 24px; color: var(--muted-foreground); margin-top: 14px; }
+.wx-now { display: flex; align-items: center; gap: 18px; margin-top: 34px; }
+.wx-now svg { width: 72px; height: 72px; flex: none; }
+.wx-now .t { font-size: 60px; font-weight: 500; letter-spacing: -0.03em; }
+.wx-now .d { font-size: 18px; color: var(--muted-foreground); line-height: 1.35; }
+.hourly { display: flex; justify-content: space-between; margin-top: auto; padding-top: 22px; border-top: 1px solid var(--border); }
+.hour { text-align: center; }
+.hour .h { font: 500 13px var(--font-mono); color: var(--muted-foreground); }
+.hour svg { width: 28px; height: 28px; margin: 8px 0; }
+.hour .ht { font-size: 18px; font-weight: 500; }
+
+/* ---------- Calendar ---------- */
+.events { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+.ev { display: flex; gap: 16px; padding: 16px; border-radius: 1rem; background: var(--surface); }
+.ev .bar { width: 4px; border-radius: 2px; flex: none; }
+.ev .when { font: 500 14px var(--font-mono); color: var(--muted-foreground); }
+.ev .what { font-size: 19px; font-weight: 500; margin-top: 3px; }
+.ev .where { font-size: 14px; color: var(--muted-foreground); margin-top: 2px; }
+.ev.next { background: var(--accent); }
+.ev.next .when { color: var(--primary); }
+.note { margin-top: auto; font-size: 13px; color: var(--muted-foreground); }
