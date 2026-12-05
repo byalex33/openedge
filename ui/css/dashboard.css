@@ -326,5 +326,5 @@ button.btn { border: 0; padding: 0; cursor: pointer; }
 .lr .tc { width: 4px; height: 18px; border-radius: 2px; }
 .lr .nm { font-weight: 700; font-family: var(--font-mono); }
 .lr .gap { margin-left: auto; font-size: 13px; color: var(--muted-foreground); }
-.label .chip-btn { margin: -10px 0; padding: 7px 12px; }
+.label .chip-btn { margin: -10px 0 -10px auto; padding: 7px 12px; }
 .empty-state { margin: 22px 0 0; }
