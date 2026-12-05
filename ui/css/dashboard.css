@@ -441,3 +441,9 @@ button.btn { border: 0; padding: 0; cursor: pointer; }
 .mrow { display: flex; gap: 12px; flex: 1; min-height: 0; } .mrow:empty { display: none; }
 .mhint { font-size: 12px; color: var(--muted-foreground); }
 .mnext { margin-top: 12px; } .mnext .item { padding: 10px 14px; }
+
+/* ---------- Update pill ---------- */
+.update-pill { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 9; border: 0; border-radius: 999px; padding: 10px 22px;
+  font: 600 16px var(--font-sans, inherit); background: var(--primary); color: var(--primary-foreground); box-shadow: 0 8px 30px oklch(0 0 0 / .5); }
+.update-pill.downloading, .update-pill.installing { background: var(--surface); color: var(--foreground); border: 1px solid var(--border); }
+.update-pill.error { background: var(--destructive); color: #fff; }

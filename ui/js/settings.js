@@ -188,13 +188,17 @@
       <section class="s" id="about">
         <h2>About</h2>
         <div class="card">
-          <p class="credits">openedge 0.1.0 · ${Store.isApp ? "desktop app" : "browser preview"}<br>
+          <div class="field"><label><b>Updates</b><small>openedge checks GitHub for a new version after it starts and every 6 hours. Installing restarts the app.</small></label>
+            <div class="ctl secret" id="upd"><button type="button" class="btn-s" id="upd-check">Check now</button><button type="button" class="btn-s" id="upd-install" hidden>Install</button><span class="secret-state" id="upd-state">…</span></div></div>
+          ${field({ label: "Download updates automatically", type: "toggle", help: "New versions download in the background. They only install when you tap Install here or on the dashboard." }, g.autoUpdate, ["general", "autoUpdate"])}
+          <p class="credits"><span id="ver">openedge</span> · ${Store.isApp ? "desktop app" : "browser preview"}<br>
           Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> ·
           Flights from <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> / <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> ·
           Weather by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
           Radar by <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · Radar map from <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> ·
           F1 data from <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener">Jolpica</a> and <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a> ·
-          AI usage reading based on <a href="https://github.com/steipete/CodexBar" target="_blank" rel="noopener">CodexBar</a> (MIT)</p>
+          AI usage reading based on <a href="https://github.com/steipete/CodexBar" target="_blank" rel="noopener">CodexBar</a> (MIT) ·
+          Crypto prices by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Stock prices from Yahoo Finance</p>
           <div style="display:flex;gap:12px;margin-top:18px">
             ${Store.isApp ? "" : `<a class="btn-s" href="index.html" target="_blank" style="text-decoration:none">Open dashboard</a>`}
             <button type="button" class="btn-s danger" id="reset">Reset all settings</button>
@@ -203,9 +207,32 @@
       </section>`;
     refreshLayoutUI();
     document.querySelectorAll("[data-secret]").forEach(secretState);
+    updates();
     iframe().addEventListener("load", () => iframe().contentWindow.__dashboard && iframe().contentWindow.__dashboard.apply(s));
     document.documentElement.dataset.theme = g.theme;
     document.documentElement.dataset.accent = g.accent;
+  }
+
+  /* ---------- updates ---------- */
+  let updUnsub = null;
+  function updates() {
+    Feed.invoke("app_version").then(v => { $("#ver").textContent = "openedge " + v; }).catch(() => { $("#ver").textContent = "openedge"; });
+    const st = $("#upd-state"), inst = $("#upd-install");
+    const show = u => {
+      u = u || {};
+      inst.hidden = !["available", "ready", "error"].includes(u.state) || !u.version;
+      st.classList.toggle("ok", u.state === "none");
+      st.textContent = u.state === "none" ? `Up to date (${u.current || ""})`
+        : u.state === "available" ? `Version ${u.version} is available`
+        : u.state === "downloading" ? `Downloading ${u.version}${u.progress != null ? ` · ${Math.round(u.progress * 100)}%` : "…"}`
+        : u.state === "ready" ? `Version ${u.version} is downloaded and ready`
+        : u.state === "installing" ? `Installing ${u.version}…`
+        : u.state === "error" ? `Update problem: ${u.message || "unknown"}` : "Not checked yet";
+    };
+    if (updUnsub) updUnsub();
+    updUnsub = Feed.on("feed:update", show);
+    $("#upd-check").onclick = async () => { st.textContent = "Checking…"; try { show(await Feed.invoke("update_check")); } catch (e) { st.textContent = "Could not check: " + (e.message || e); } };
+    inst.onclick = async () => { st.textContent = "Starting update…"; try { await Feed.invoke("update_install"); } catch (e) { st.textContent = "Update failed: " + (e.message || e); } };
   }
 
   /* ---------- secrets: kept in the OS credential store, never in settings ---------- */

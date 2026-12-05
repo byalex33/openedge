@@ -44,6 +44,7 @@ window.Demo = (() => {
     }, cb),
     "feed:call": cb => every("call", 1000, () => empty ? { supported: true, active: false, app: "", since: 0, camInUse: false, micMuted: false, canCamera: false, canLeave: false, canAppMute: false }
       : { supported: true, active: true, app: "Teams", since: callStart, camInUse: call.cam, micMuted: call.micMuted, canCamera: true, canLeave: true, canAppMute: true }, cb),
+    "feed:update": cb => cb(new URLSearchParams(location.search).get("demo") === "update" ? { state: "ready", current: "0.1.0", version: "0.2.0", notes: "" } : { state: "none", current: "0.1.0" }),
     "feed:discord": cb => {
       if (empty) return cb({ state: "setup", message: "Add your Discord Client ID and Client Secret in Settings." });
       const people = [["1", "you", false], ["2", "maya", false], ["3", "jonno", true], ["4", "Pixel", false], ["5", "dee", false]];
@@ -86,6 +87,9 @@ window.Demo = (() => {
       return null;
     },
     discord_set: ({ mute, deaf }) => { if (mute != null) discord.mute = mute; if (deaf != null) discord.deaf = deaf; return null; },
+    app_version: () => "0.1.0",
+    update_check: () => ({ state: "none", current: "0.1.0" }),
+    update_install: () => { throw new Error("updates need the openedge app"); },
     obs_auth: () => { throw new Error("OBS asks for a password: that needs the openedge app"); },
     twitch_stream: () => ({ state: "live", viewers: 184 }),
     pihole_summary: () => {

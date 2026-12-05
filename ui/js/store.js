@@ -20,6 +20,7 @@ window.Store = (() => {
     gap: 20,
     nightDim: false, dimFrom: "23:00", dimTo: "07:00", dimLevel: 60,
     ambient: false, ambientMinutes: 10, ambientShow: "clock", ambientDim: 40,   // ambient mode (idle screen)
+    autoUpdate: true,         // download new releases in the background; install on tap
   };
 
   const clone = o => JSON.parse(JSON.stringify(o));

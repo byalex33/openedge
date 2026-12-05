@@ -15,7 +15,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "category": "Utility",
     "shortDescription": "Touch dashboard for the Corsair XENEON EDGE",
     "icon": [
@@ -26,7 +29,21 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "downloadBootstrapper" }
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE3MkZCQjA5QTE5RTgzRDQKUldUVWc1NmhDYnN2RjdyUTVYeCtrdmJENDMwMG9wSGpxbmI1WlFZYnQzeTk3aEx3ZE54b0t0QjAK",
+      "endpoints": [
+        "https://github.com/byalex33/openedge/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

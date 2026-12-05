@@ -43,7 +43,7 @@ Widgets.stream = {
           <div class="chip"><div class="k">Viewers</div><div class="v vw">--</div></div>
         </div>
         <div class="obsctl"><button class="btn obtn" data-a="stream">Go live</button><button class="btn obtn" data-a="rec">Record</button></div>
-        ${o.chat && o.twitchChannel ? `<div class="chat"></div>` : ""}`;
+        ${o.chat && (o.twitchChannel || demo) ? `<div class="chat"></div>` : ""}`;
       body.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a, b));
     }
 

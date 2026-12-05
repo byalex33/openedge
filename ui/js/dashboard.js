@@ -145,6 +145,27 @@
     };
   })();
 
+  /* Updates: a small pill when a new version is downloading or ready; tap to install. */
+  const pill = document.querySelector(".update-pill");
+  let upd = null;
+  if (!preview) Feed.on("feed:update", u => {
+    upd = u || {};
+    const show = ["available", "downloading", "ready", "installing", "error"].includes(upd.state) && upd.version;
+    pill.hidden = !show;
+    if (!show) return;
+    pill.className = "update-pill " + upd.state;
+    pill.textContent = upd.state === "ready" ? `Update ${upd.version} ready · tap to install`
+      : upd.state === "downloading" ? `Downloading update ${upd.version}${upd.progress != null ? ` · ${Math.round(upd.progress * 100)}%` : "…"}`
+      : upd.state === "installing" ? `Installing ${upd.version}…`
+      : upd.state === "error" ? `Update failed · tap to retry`
+      : `Update ${upd.version} available · tap to install`;
+  });
+  pill.addEventListener("click", () => {
+    if (!upd || ["downloading", "installing"].includes(upd.state)) return;
+    pill.textContent = "Starting update…";
+    Feed.invoke("update_install").catch(e => { pill.textContent = "Update failed: " + (e.message || e); });
+  });
+
   Store.load().then(build);
   Store.onChange(build);
   window.__dashboard = { rebuild: () => Store.load().then(build), apply: s => build(Store.merge(s)) };

@@ -22,6 +22,7 @@ mod settings;
 mod slack;
 mod state;
 mod twitch;
+mod updater;
 
 use state::Shared;
 
@@ -207,6 +208,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shared::default())
         .invoke_handler(tauri::generate_handler![
             get_settings,
@@ -235,6 +237,9 @@ pub fn run() {
             lights::lights_pair,
             lights::lights_unpair,
             meeting::call_control,
+            updater::update_check,
+            updater::update_install,
+            updater::app_version,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -254,6 +259,7 @@ pub fn run() {
             media::start(handle.clone());
             discord::start(handle.clone());
             meeting::start(handle.clone());
+            updater::start(handle.clone());
             if s.is_null() {
                 // First run: show Settings so the user can pick widgets and set home.
                 let _ = show_settings(&handle);

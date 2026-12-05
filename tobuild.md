@@ -36,26 +36,34 @@ Every widget reads live data. The app shows what to set up (not demo data) when 
   - Use motorsportsinfo.app for design ideas only; do not scrape it (it has no public API).
 - [x] **AI agent usage:** like CodexBar. Claude Code session and weekly limits from `~/.claude/.credentials.json`, Codex limits from `~/.codex/auth.json`, reset times. Read-only; never refresh or change the sign-ins. Cursor later.
 
-## Later: widgets from inspo.md
+## Widgets from inspo.md (done)
 
-1. OBS and stream control: scene switcher with thumbnails, LIVE/REC state, uptime, bitrate, dropped frames; Twitch/YouTube viewer count, chat feed, marker and ad buttons. Source: OBS Studio, Twitch, YouTube, Twitchat.
-2. Stock and crypto ticker tape: full-width scrolling tape or a watchlist with sparklines; tap a symbol for a larger chart. Source: Stocks, Crypto Ticker PRO, Tickertap.
-3. Smart lights (without Home Assistant): scene buttons, colour wheel, brightness slider for Philips Hue, Govee, Nanoleaf and LIFX.
-4. Pi-hole: queries, % blocked, top domains, "pause 5 min" button.
-5. Slack: unread counts per channel, status buttons (Focus, Lunch, In a call).
-6. Meeting controls: auto-shows when a call starts; big mute, camera and leave buttons, call timer, next meeting. Source: MuteDeck, Zoom, MuteDeck for Teams.
-7. Custom JSON / HTTP data widget: user sets URL, JSON path, refresh interval and format (number, gauge, sparkline). Source: Web Requests, API Request, Universal JSON Display.
+- [x] **Stream:** OBS scene switcher with thumbnails, LIVE/REC, uptime, bitrate (from output bytes), dropped frames, go-live and record (two taps). Twitch viewer count (app token) and chat (anonymous IRC).
+- [x] **Ticker:** watchlist with sparklines, scrolling tape, bigger chart on tap (1D/5D/1M/1Y). Yahoo Finance for stocks (unofficial), CoinGecko for crypto.
+- [x] **Smart lights:** Hue (bridge pairing), Nanoleaf (pairing), LIFX (token), Govee (key): scenes, on/off, brightness, colour wheel.
+- [x] **Pi-hole:** v6 REST (session reused) and v5 api.php; queries, % blocked, top blocked domains, pause.
+- [x] **Slack:** unread counts for chosen channels (counted from last_read), status buttons (Focus also snoozes).
+- [x] **Meeting controls:** call detection from Windows mic use, system mic mute, camera / leave by app shortcut (Zoom, Teams, Webex, Meet), timer, next meeting; panel hides outside calls; no ambient mode during calls.
+- [x] **Custom data:** up to six tiles from any JSON URL (number, gauge, sparkline, text).
+- [x] **Auto-update:** signed GitHub Releases, background download, "Update ready" pill, install from the dashboard or Settings.
 
 ## Follow-ups found while building
 
 - [ ] OpenF1 live data may need a paid account during sessions; the widget falls back to the schedule when it gets no data.
 - [ ] Motorsport: tyres, track status, and the race-day takeover of the whole Edge.
 - [ ] FPS source (PresentMon or RTSS shared memory).
+- [ ] Stream: YouTube viewer count and chat; Twitch markers and ad buttons (need a user OAuth token with scopes).
+- [ ] Lights: LIFX on the LAN (UDP) and Govee LAN API, so they work without the cloud; Govee shows no current state.
+- [ ] Slack: unread counts for all DMs (no official bulk call).
+- [ ] Meeting: Leave in Zoom only opens Zoom's confirm dialog; Meet has no leave shortcut.
+- [ ] Ticker: a source with an official API for stocks.
 
 ## Before the first release
 
 - [ ] Test on Windows with a real Xeneon Edge: placement, touch, hold-for-settings, tray, autostart.
-- [ ] Test the feeds that only run on Windows: media session, volume, idle time, sensors, Discord pipe.
+- [ ] Test the feeds that only run on Windows: media session, volume, idle time, sensors, Discord pipe, call detection, mic mute, app shortcuts.
+- [ ] Test against real devices and accounts: OBS, Twitch, Hue, Nanoleaf, LIFX, Govee, Pi-hole v5 and v6, Slack.
+- [ ] Add the updater secrets (`TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) to the GitHub repo, then test one update from an installed build.
 - [x] First green GitHub Actions build of the `.exe` and `.msi` (initial commit; rerun after each push).
 - [ ] Check the name: Progress Software sells a product called "OpenEdge".
 - [x] Rename the project folder from `xeneon-dashboard` to `openedge`.

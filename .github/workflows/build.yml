@@ -1,11 +1,18 @@
 name: Build Windows installer
 
+# Every push builds the installers (artifact "openedge-windows").
+# A push to main with a new version in src-tauri/tauri.conf.json also publishes a signed
+# GitHub Release (tag v<version>) with latest.json, which the app's updater reads.
+
 on:
   push:
     branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   windows:
@@ -26,7 +33,48 @@ jobs:
 
       - run: npm install
 
-      - run: npx tauri build
+      - name: New version?
+        id: ver
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          v=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          # Release only with the signing key set (repo secret), so builds never fail without it.
+          if [ "$HAS_KEY" = "true" ] && [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] \
+             && ! git ls-remote --exit-code --tags origin "refs/tags/v$v" > /dev/null; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and publish release v${{ steps.ver.outputs.version }}
+        if: steps.ver.outputs.release == 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: openedge v__VERSION__
+          releaseBody: See the commits since the last release for what changed. openedge installs this update by itself.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+
+      - name: Build
+        if: steps.ver.outputs.release != 'true'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # Without the signing key (forks, pull requests) build without updater files.
+          extra=()
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then extra=(--config '{"bundle":{"createUpdaterArtifacts":false}}'); fi
+          npx tauri build "${extra[@]}"
 
       - uses: actions/upload-artifact@v4
         with:
