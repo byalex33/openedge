@@ -69,7 +69,7 @@ Changes save straight away and the dashboard updates live. Settings are stored a
 - **Smart lights:** for Hue, enter the bridge's IP address, press the bridge button and tap *Pair*. For Nanoleaf, enter its IP address, hold the power button for 5 to 7 seconds and tap *Pair*. For LIFX, paste a personal access token. For Govee, paste the API key from the Govee Home app. Hue and Nanoleaf addresses must be on your home network.
 - **Pi-hole:** enter its address and your web password (v6) or API token (v5).
 - **Slack:** make an app at [api.slack.com/apps](https://api.slack.com/apps), add the user token scopes listed in Settings › Slack, install it to your workspace and paste the `xoxp-` user token. Slack has no official per-channel unread count, so openedge counts new messages since you last read each channel.
-- **Meeting controls:** nothing to set up. openedge sees a call when Zoom, Teams, Webex, Slack, Discord, Skype or a browser uses the microphone. Mute is the Windows microphone mute by default (the call app does not show it); camera and leave use the app's own shortcuts.
+- **Meeting controls:** nothing to set up. openedge sees a call when Zoom, Teams, Webex, Slack, Skype or a browser uses the microphone (Discord has its own widget). Mute is the Windows microphone mute by default (the call app does not show it); camera and leave use the app's own shortcuts.
 - **Ticker:** stock prices come from the Yahoo Finance chart endpoint, which is not a public API and can change. Crypto comes from CoinGecko's free API.
 
 ## Install
@@ -96,7 +96,7 @@ You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and, on Window
 ```bash
 npm install
 npm run dev      # run the app with live reload
-npm run build    # make the Windows installers in src-tauri/target/release/bundle
+npm run build    # make the Windows installers in src-tauri/target/release/bundle (no updater files, no key needed)
 ```
 
 To work on the UI in a normal browser, without Rust:

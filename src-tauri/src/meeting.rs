@@ -32,7 +32,6 @@ const APPS: &[(&str, &str)] = &[
     ("teams", "Teams"),
     ("webex", "Webex"),
     ("slack", "Slack"),
-    ("discord", "Discord"),
     ("skype", "Skype"),
     ("chrome", "Browser"),
     ("msedge", "Browser"),

@@ -14,14 +14,14 @@ Widgets.meeting = {
     { key: "onlyInCalls", label: "Only show during calls", type: "toggle", default: true, help: "The panel stays hidden, and the other widgets use its space, until a call starts." },
     { key: "muteWith", label: "Mute button", type: "select", choices: [["system", "System mic"], ["app", "Call app"]], default: "system",
       help: "System mic mutes your microphone in Windows: it works with every app, but the app still shows you unmuted. Call app sends the app's own shortcut (Zoom, Teams, Webex, Google Meet), which briefly brings its window to the front." },
-    { key: "how", type: "note", html: "openedge sees a call when Zoom, Teams, Webex, Slack, Discord, Skype or a browser uses your microphone. Camera and leave buttons use the app's keyboard shortcuts: Zoom (Alt+V, Alt+Q, then confirm on your main screen), Teams (Ctrl+Shift+O, Ctrl+Shift+H), Webex and Google Meet (camera only). Next meeting comes from the Calendar widget's links." },
+    { key: "how", type: "note", html: "openedge sees a call when Zoom, Teams, Webex, Slack, Skype or a browser uses your microphone (Discord has its own widget). Leave needs two taps. Camera and leave buttons use the app's keyboard shortcuts: Zoom (Alt+V, Alt+Q, then confirm on your main screen), Teams (Ctrl+Shift+O, Ctrl+Shift+H), Webex and Google Meet (camera only). Next meeting comes from the Calendar widget's links." },
   ],
 
   mount(el, o, env) {
     el.classList.add("meetw");
     el.innerHTML = `<div class="label"><span class="dot"></span>Meeting<span class="capp"></span><span class="ctime mono"></span></div><div class="mbody"></div><div class="mnext"></div>`;
     const body = el.querySelector(".mbody"), q = s => el.querySelector(s);
-    let call = null, next = null, busy = false, appMuted = false;
+    let call = null, next = null, busy = false, appMuted = false, armed = false, sig = "";
 
     const btn = (k, label, icon, on, extra = "") => `<button type="button" class="btn mbtn ${on ? "on" : ""} ${extra}" data-k="${k}">${icon}<span>${label}</span></button>`;
     const I = {
@@ -42,7 +42,7 @@ Widgets.meeting = {
       }
       const muted = o.muteWith === "app" && c.canAppMute ? appMuted : !!c.micMuted;
       body.innerHTML = `${btn("mute", muted ? "Unmute" : "Mute", I.mic, muted, "big")}
-        <div class="mrow">${c.canCamera ? btn("camera", c.camInUse ? "Camera off" : "Camera on", I.cam, !c.camInUse) : ""}${c.canLeave ? btn("leave", "Leave", I.leave, false, "danger") : ""}</div>
+        <div class="mrow">${c.canCamera ? btn("camera", c.camInUse ? "Camera off" : "Camera on", I.cam, !c.camInUse) : ""}${c.canLeave ? btn("leave", armed ? "Tap again" : "Leave", I.leave, false, "danger") : ""}</div>
         <div class="mhint">${o.muteWith === "app" && c.canAppMute ? `Mute uses ${esc(c.app)}'s shortcut.` : "Mute is the Windows microphone mute."}</div>`;
       body.querySelectorAll("[data-k]").forEach(b => b.onclick = () => act(b.dataset.k));
       tick();
@@ -55,6 +55,9 @@ Widgets.meeting = {
 
     async function act(k) {
       if (env.preview || busy || !call) return;
+      // Leave needs a second tap within 3 s (Teams hangs up at once).
+      if (k === "leave" && !armed) { armed = true; draw(); setTimeout(() => { if (armed) { armed = false; draw(); } }, 3000); return; }
+      if (k === "leave") armed = false;
       busy = true;
       try {
         if (k === "mute" && !(o.muteWith === "app" && call.canAppMute)) await Feed.invoke("call_control", { action: "mute_system", app: call.app });
@@ -73,7 +76,14 @@ Widgets.meeting = {
       drawNext();
     }
 
-    env.on("feed:call", c => { const was = call && call.active; call = c; if (!c.active) appMuted = false; if (was !== !!c.active || !body.firstChild) draw(); else { draw(); } });
+    // Rebuild the buttons only when something they show changes: a button replaced between
+    // press and release would lose the tap.
+    env.on("feed:call", c => {
+      call = c || {};
+      if (!call.active) appMuted = false;
+      const k = JSON.stringify([call.supported, call.active, call.app, call.micMuted, call.camInUse, call.canCamera, call.canLeave, call.canAppMute]);
+      if (k !== sig) { sig = k; draw(); }
+    });
     env.every(1000, tick);
     env.every(5 * 60e3, loadNext);
     loadNext();

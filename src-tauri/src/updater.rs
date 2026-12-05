@@ -5,7 +5,7 @@
 //! CI, and the app only installs files signed with the matching key.
 //!
 //! State goes to the UI as `feed:update`:
-//!   { state: "none" | "available" | "downloading" | "ready" | "installing" | "error",
+//!   { state: "none" | "unknown" | "available" | "downloading" | "ready" | "installing" | "error",
 //!     current, version, notes, progress (0..1), message }
 
 use serde_json::{json, Value};
@@ -104,7 +104,7 @@ pub fn start(app: AppHandle) {
                 }
                 Ok(_) => {}
                 // No release yet, offline, or a dev build: stay quiet, try again later.
-                Err(e) => emit(&app, json!({ "state": "none", "message": e })),
+                Err(e) => emit(&app, json!({ "state": "unknown", "message": e })),
             }
             tokio::time::sleep(std::time::Duration::from_secs(6 * 3600)).await;
         }

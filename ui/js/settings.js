@@ -227,7 +227,8 @@
         : u.state === "downloading" ? `Downloading ${u.version}${u.progress != null ? ` · ${Math.round(u.progress * 100)}%` : "…"}`
         : u.state === "ready" ? `Version ${u.version} is downloaded and ready`
         : u.state === "installing" ? `Installing ${u.version}…`
-        : u.state === "error" ? `Update problem: ${u.message || "unknown"}` : "Not checked yet";
+        : u.state === "error" ? `Update problem: ${u.message || "unknown"}`
+        : u.state === "unknown" ? `Could not check (${u.current || ""}): ${u.message || "offline?"}` : "Not checked yet";
     };
     if (updUnsub) updUnsub();
     updUnsub = Feed.on("feed:update", show);

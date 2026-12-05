@@ -14,6 +14,8 @@ pub fn client() -> &'static reqwest::Client {
             .user_agent(concat!("openedge/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_secs(8))
             .danger_accept_invalid_certs(true)
+            // Never follow a redirect: a device could send the login body off the network.
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("lan client")
     })

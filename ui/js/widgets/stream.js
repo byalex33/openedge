@@ -28,7 +28,7 @@ Widgets.stream = {
       <div class="obsbody"></div>`;
     const body = el.querySelector(".obsbody");
     const q = s => el.querySelector(s);
-    let ws = null, closed = false, retry = 1000, reqId = 0, pending = {}, timers = [], demo = false;
+    let ws = null, closed = false, authFail = false, retry = 1000, reqId = 0, pending = {}, timers = [], demo = false;
     let st = { conn: "connecting", msg: "", scenes: [], current: "", stream: {}, rec: {}, kbps: null, drop: null, thumbs: {}, viewers: null, chat: [] };
     let lastBytes = null, armed = null, thumbI = 0;
 
@@ -131,7 +131,7 @@ Widgets.stream = {
           let authentication;
           if (m.d.authentication) {
             try { authentication = await Feed.invoke("obs_auth", { salt: m.d.authentication.salt, challenge: m.d.authentication.challenge }); }
-            catch (e) { st.conn = "error"; st.msg = String(e.message || e); closed = true; ws.close(); return draw(); }
+            catch (e) { st.conn = "error"; st.msg = String(e.message || e); authFail = true; ws.close(); return draw(); }
           }
           ws.send(JSON.stringify({ op: 1, d: { rpcVersion: 1, authentication, eventSubscriptions: 1 | 4 | 64 } }));   // General, Scenes, Outputs
         } else if (m.op === 2) {   // Identified
@@ -150,7 +150,11 @@ Widgets.stream = {
         ws = null;
         Object.values(pending).forEach(p => p.rej(new Error("closed"))); pending = {};
         if (closed) return;
-        if (e.code === 4009) { st.conn = "error"; st.msg = "OBS rejected the password. Check it in Settings › Stream."; closed = true; return draw(); }
+        // Password missing or wrong: try again every 15 s, so a newly saved password is picked up.
+        if (e.code === 4009 || authFail) {
+          if (e.code === 4009) { st.conn = "error"; st.msg = "OBS rejected the password. Check it in Settings › Stream."; }
+          authFail = false; draw(); return setTimeout(connect, 15000);
+        }
         if (!Feed.isApp && !demo) return startDemo();
         st.conn = "error"; st.msg = `Cannot reach OBS at ${o.obsHost}. Is OBS open with its WebSocket server on?`; draw();
         setTimeout(connect, retry); retry = Math.min(30000, retry * 2);
