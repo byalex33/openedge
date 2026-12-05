@@ -5,7 +5,18 @@
 //!   - `settings`:  a normal window on the main monitor, opened from the tray,
 //!                  from a press-and-hold on the dashboard, or by launching the app again.
 
+mod ai;
+mod discord;
+mod github;
+mod http;
+mod idle;
+mod media;
+mod secrets;
+mod sensors;
 mod settings;
+mod state;
+
+use state::Shared;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -40,6 +51,7 @@ fn get_settings(app: AppHandle) -> Value {
 #[tauri::command]
 fn save_settings(app: AppHandle, settings: Value) -> Result<(), String> {
     settings::save(&app, &settings)?;
+    *app.state::<Shared>().settings.lock().unwrap() = settings.clone();
     app.emit("settings-changed", &settings).map_err(|e| e.to_string())?;
     apply(&app, &settings);
     Ok(())
@@ -127,8 +139,20 @@ fn show_settings(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Act on the settings the Rust side owns: screen, cursor and start-with-Windows.
+/// The window only moves when the chosen screen changes (not on every autosave, which would
+/// pull focus from Settings while a slider is dragged).
 fn apply(app: &AppHandle, s: &Value) {
-    place_dashboard(app, &settings::general_str(s, "monitor", "auto"));
+    let monitor = settings::general_str(s, "monitor", "auto");
+    let moved = {
+        let st = app.state::<Shared>();
+        let mut last = st.placed_on.lock().unwrap();
+        let changed = last.as_deref() != Some(monitor.as_str());
+        *last = Some(monitor.clone());
+        changed
+    };
+    if moved {
+        place_dashboard(app, &monitor);
+    }
     if let Some(win) = app.get_webview_window(DASHBOARD) {
         let _ = win.set_cursor_visible(!settings::general_bool(s, "hideCursor", true));
     }
@@ -175,7 +199,24 @@ pub fn run() {
             let _ = show_settings(app);
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
-        .invoke_handler(tauri::generate_handler![get_settings, save_settings, open_settings, list_monitors])
+        .plugin(tauri_plugin_opener::init())
+        .manage(Shared::default())
+        .invoke_handler(tauri::generate_handler![
+            get_settings,
+            save_settings,
+            open_settings,
+            list_monitors,
+            http::fetch_text,
+            state::feed_last,
+            secrets::secret_set,
+            secrets::secret_has,
+            secrets::secret_clear,
+            media::media_control,
+            github::github_summary,
+            github::github_mark_read,
+            ai::ai_usage,
+            discord::discord_set,
+        ])
         .setup(|app| {
             let handle = app.handle().clone();
             WebviewWindowBuilder::new(&handle, DASHBOARD, WebviewUrl::App("index.html".into()))
@@ -188,7 +229,11 @@ pub fn run() {
                 .build()?;
             build_tray(&handle)?;
             let s = settings::load(&handle);
+            *handle.state::<Shared>().settings.lock().unwrap() = s.clone();
             apply(&handle, &s);
+            sensors::start(handle.clone());
+            media::start(handle.clone());
+            discord::start(handle.clone());
             if s.is_null() {
                 // First run: show Settings so the user can pick widgets and set home.
                 let _ = show_settings(&handle);

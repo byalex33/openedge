@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Dashboard and settings windows: core APIs and events.",
   "windows": ["dashboard", "settings"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "opener:default"]
 }
